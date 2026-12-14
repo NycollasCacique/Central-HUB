@@ -169,7 +169,7 @@ export default function App() {
           </Routes>
         </main>
         <footer className="site-footer">
-          <span>Central de Componentes, versão 2.0</span>
+          <span>Central de Componentes, versão 2.1</span>
           <a href="https://github.com/NycollasCacique/Central-HUB" target="_blank" rel="noreferrer">
             Código no GitHub
           </a>
