@@ -29,7 +29,7 @@ export function generate(variant: Variant, s: Settings): Record<string, string> 
     )
     .join("")}</nav>`;
   const css = `* { box-sizing: border-box; }
-html { background: ${STAGE}; color-scheme: dark; }
+html { background: ${STAGE}; color-scheme: dark; scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
 body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 40px 12px 28px; background: transparent; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .menu { --primary: ${s.primary}; --secondary: ${s.secondary}; --on-primary: ${readableOn(s.primary)}; --icons: ${s.icons}; --bar: ${s.background}; --stage: ${STAGE}; --speed: ${s.speed}ms; --ease: ${easingCss(s.easing)}; --lift: ${s.intensity}px; --i: 0; --slot: calc((100% - 16px) / ${s.count}); position: relative; isolation: isolate; display: flex; align-items: center; width: ${s.width}px; max-width: 100%; height: 72px; padding: 8px; border-radius: ${s.radius}px; background: var(--bar); box-shadow: inset 0 1px 0 #ffffff12, 0 18px 40px -12px #00000080; }
 .item { position: relative; flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; background: transparent; color: var(--icons); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: ${r}px; font: inherit; transition: flex var(--speed) var(--ease), color calc(var(--speed) * .6) ease, background-color var(--speed) var(--ease); -webkit-tap-highlight-color: transparent; }

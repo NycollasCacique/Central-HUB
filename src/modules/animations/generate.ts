@@ -115,6 +115,6 @@ export function generateAnimation(id: string, s: Settings) {
       ? "window.addEventListener('message',event=>{if(event.source===parent&&event.data&&event.data.type==='hub-progress'){const value=Number(event.data.value);if(Number.isFinite(value)){root.updateValue(value);root.querySelector('[data-value]').value=Math.max(0,Math.min(100,value));}}});\n"
       : "") +
     "});";
-  const full = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${mod.name}</title><style>html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;background:${STAGE}}${css}</style></head><body>${html}<script>${js}</script></body></html>`;
+  const full = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${mod.name}</title><style>html{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff26 transparent}body{box-sizing:border-box;margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;background:${STAGE}}${css}</style></head><body>${html}<script>${js}</script></body></html>`;
   return { HTML: html, CSS: css, JavaScript: js, "Código completo": full };
 }

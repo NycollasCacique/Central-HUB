@@ -13,4 +13,10 @@ export interface AnimationModule {
   controls: (keyof Settings)[];
   /** Ajustes padrão deste componente (duração, curva, tamanhos, textos). */
   defaults?: Partial<Settings>;
+  /** Rótulos próprios para controles de texto no playground. */
+  labels?: Partial<Record<keyof Settings, string>>;
+  /** Unidades próprias para controles deslizantes (ex.: graus). */
+  units?: Partial<Record<keyof Settings, string>>;
+  /** Data de entrada na biblioteca (AAAA-MM-DD). */
+  added?: string;
 }

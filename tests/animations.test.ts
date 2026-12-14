@@ -3,8 +3,8 @@ import { animations } from '../src/modules/animations';
 import { catalog,defaults } from '../src/registry/catalog';
 import { generate } from '../src/utils/generate';
 describe('Expansão modular',()=>{
-  it('registra os 16 novos componentes uma única vez',()=>{
-    expect(animations).toHaveLength(16);
+  it('registra os 31 componentes modulares uma única vez',()=>{
+    expect(animations).toHaveLength(31);
     animations.forEach(m=>expect(catalog.filter(e=>e.id===m.id)).toHaveLength(1));
   });
   for(const m of animations)it(`exporta ${m.name} com configuração e isolamento`,()=>{

@@ -8,8 +8,8 @@ import {
 import { generate } from "../src/utils/generate";
 describe("Registro e filtros", () => {
   it("tem seis identificadores únicos e categorias válidas", () => {
-    expect(catalog).toHaveLength(22);
-    expect(new Set(catalog.map((e) => e.id)).size).toBe(22);
+    expect(catalog).toHaveLength(37);
+    expect(new Set(catalog.map((e) => e.id)).size).toBe(37);
     catalog.forEach((e) =>
       expect(categories.some((c) => c[0] === e.category)).toBe(true),
     );

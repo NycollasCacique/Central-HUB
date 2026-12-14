@@ -68,15 +68,19 @@ export function Detail({ favorites, toggle }: { favorites: string[]; toggle: (id
   const texts = controls.filter((k) => k in textLabels);
   const isMenu = !mod;
 
-  const renderRange = ([key, label, min, max, step, unit]: Range) => (
+  const renderRange = ([key, baseLabel, min, max, step, baseUnit]: Range) => {
+    const label = entry.labels?.[key] ?? baseLabel;
+    const unit = entry.units?.[key] ?? baseUnit;
+    return (
     <label className="range" key={key}>
       <span className="range-top">
         {label}
-        <output>{key === "speed" ? seconds(settings.speed) : `${settings[key]}${unit === "×" ? "×" : unit}`}</output>
+        <output>{key === "speed" ? seconds(settings.speed) : `${settings[key]}${unit}`}</output>
       </span>
       <input type="range" aria-label={label} min={min} max={max} step={step} value={settings[key] as number} onChange={(e) => set(key, Number(e.target.value) as never)} />
     </label>
-  );
+    );
+  };
 
   return (
     <div className="detail">
@@ -166,8 +170,8 @@ export function Detail({ favorites, toggle }: { favorites: string[]; toggle: (id
               <h2>{texts.length ? "Forma e conteúdo" : "Forma"}</h2>
               {texts.map((k) => (
                 <label className="field" key={k}>
-                  <span className="field-label">{textLabels[k]}</span>
-                  <input type="text" aria-label={textLabels[k]} value={String(settings[k])} onChange={(e) => set(k, e.target.value as never)} />
+                  <span className="field-label">{entry.labels?.[k] ?? textLabels[k]}</span>
+                  <input type="text" aria-label={entry.labels?.[k] ?? textLabels[k]} value={String(settings[k])} onChange={(e) => set(k, e.target.value as never)} />
                 </label>
               ))}
               {shapeRanges.map(renderRange)}

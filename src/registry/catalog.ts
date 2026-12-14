@@ -81,6 +81,9 @@ export interface Entry {
   technologies: string[];
   /** Ajustes próprios deste componente (duração, curva, tamanhos). */
   preset: Partial<Settings>;
+  /** Rótulos próprios para os controles de texto. */
+  labels?: Partial<Record<keyof Settings, string>>;
+  units?: Partial<Record<keyof Settings, string>>;
 }
 
 const menus: { id: string; name: string; description: string; variant: string; tags: string[]; preset: Partial<Settings> }[] = [
@@ -100,7 +103,7 @@ export const catalog: Entry[] = menus.map((item, i) => ({
   technologies: ["HTML", "CSS", "JavaScript", "React + TypeScript"],
 }));
 
-const featuredModules = ["botao-confirmacao", "abas-deslizantes", "texto-com-foco", "carregamento-giratorio"];
+const featuredModules = ["botao-confirmacao", "abas-deslizantes", "texto-com-foco", "cartao-inclinacao", "troca-de-telas", "holofote-no-cursor", "interruptor-elastico", "cartao-para-pagina"];
 catalog.push(
   ...animations.map((m) => ({
     id: m.id,
@@ -109,10 +112,12 @@ catalog.push(
     category: m.category,
     variant: m.id,
     tags: m.tags,
-    added: "2026-11-17",
+    added: m.added ?? "2026-11-17",
     featured: featuredModules.includes(m.id),
     technologies: ["HTML", "CSS", "JavaScript"],
     preset: m.defaults ?? {},
+    labels: m.labels,
+    units: m.units,
   })),
 );
 

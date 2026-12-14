@@ -1,4 +1,4 @@
-// Valida os 16 componentes modulares no navegador (teclado, estados e ausência de erros).
+// Valida os componentes modulares no navegador (teclado, estados e ausência de erros).
 // Uso: com `npx vite preview --port 4173` rodando, execute `node scripts/verify-animations.mjs`.
 // Variáveis opcionais: BASE_URL, BROWSER_CHANNEL (ex.: msedge, chrome), BROWSER_PATH.
 import { chromium } from "playwright";
@@ -23,6 +23,7 @@ try {
     await page.goto(`${root}#/componente/${id}`);
     const frame = page.frameLocator(".stage iframe");
     await frame.locator(".hub-demo").waitFor();
+    await page.waitForTimeout(400); // deixa a prévia terminar de carregar e se encaixar
     if (id === "menu-hamburguer") {
       const b = frame.getByRole("button");
       await b.focus();
@@ -63,6 +64,55 @@ try {
     if (id === "progresso-circular") {
       await page.getByRole("slider", { name: "Percentual" }).fill("30");
       await frame.locator('[aria-valuenow="30"]').waitFor();
+    }
+    if (id === "barra-lateral-recolhivel") {
+      await frame.getByRole("button", { name: "Recolher" }).click();
+      await page.waitForTimeout(900);
+      assert.ok((await frame.locator(".side").evaluate((el) => el.offsetWidth)) < 90, "barra recolhida");
+    }
+    if (id === "gaveta-em-camadas") {
+      await frame.getByRole("button", { name: "Abrir menu" }).click();
+      assert.equal(await frame.locator(".phone").getAttribute("data-open"), "true");
+      await frame.locator(".d-it").first().press("Escape");
+      assert.equal(await frame.locator(".phone").getAttribute("data-open"), "false");
+    }
+    if (id === "cartao-que-vira") {
+      await frame.getByRole("button", { name: "Ver o que inclui" }).click();
+      assert.equal(await frame.locator(".flip").getAttribute("data-flipped"), "true");
+    }
+    if (id === "rotulo-flutuante") {
+      await frame.getByLabel("E-mail").fill("ana@empresa.com.br");
+      assert.equal(await frame.locator("[data-valid]").getAttribute("data-valid"), "true");
+    }
+    if (id === "interruptor-elastico") {
+      const sw = frame.getByRole("switch", { name: /Modo foco/ });
+      await sw.press("Space");
+      assert.equal(await sw.getAttribute("aria-checked"), "true");
+    }
+    if (id === "lista-de-tarefas") {
+      await frame.getByText("Responder o cliente").click();
+      assert.equal(await frame.locator(".count").innerText(), "2 de 3");
+    }
+    if (id === "troca-de-telas") {
+      await frame.getByRole("button", { name: /Marcos/ }).click();
+      assert.equal(await frame.locator(".who").innerText(), "Marcos");
+      await frame.getByRole("button", { name: "Voltar" }).click();
+      assert.equal(await frame.locator(".phone").getAttribute("data-view"), "a");
+    }
+    if (id === "cartao-para-pagina") {
+      await frame.getByRole("button", { name: "Lisboa" }).click();
+      await frame.locator(".detail.shown").waitFor();
+      await frame.getByRole("button", { name: "Voltar" }).click();
+      await frame.locator(".detail[hidden]").waitFor({ state: "attached" });
+    }
+    if (id === "notificacoes-empilhadas") {
+      await frame.getByRole("button", { name: "Mostrar aviso" }).click();
+      await page.waitForTimeout(200);
+      assert.ok((await frame.locator(".toast").count()) >= 2);
+    }
+    if (id === "texto-rotativo") {
+      await page.waitForTimeout(3000);
+      assert.ok((await frame.locator(".slot .w").first().innerText()).length > 0);
     }
     console.log("✓", id);
   }

@@ -21,8 +21,8 @@ const step = (name) => console.log("✓", name);
 try {
   await go();
   await page.getByRole("heading", { name: "Interfaces que se movem no tempo certo." }).waitFor();
-  assert.equal(await page.locator(".card").count(), 22);
-  step("início com 22 componentes");
+  assert.equal(await page.locator(".card").count(), 37);
+  step("início com 37 componentes");
 
   // Laboratório de curvas
   await page.getByRole("radio", { name: /Linear/ }).first().click();
@@ -37,7 +37,7 @@ try {
 
   // Destaques
   await page.getByRole("tab", { name: "Destaques" }).click();
-  assert.ok((await page.locator(".card").count()) < 22);
+  assert.ok((await page.locator(".card").count()) < 37);
   await page.getByRole("tab", { name: "Todos" }).click();
   step("aba de destaques");
 
@@ -60,6 +60,8 @@ try {
   for (const id of ["selecao-deslizante", "elevacao-liquida", "icone-flutuante", "preenchimento-animado", "rotulo-expansivel", "bolha-flutuante"]) {
     await go("/componente/" + id);
     const frame = page.frameLocator(".stage iframe");
+    await frame.locator(".menu").waitFor();
+    await page.waitForTimeout(400); // deixa a prévia terminar de carregar e se encaixar
     await frame.getByRole("button", { name: "Perfil", exact: true }).click();
     assert.equal(await frame.getByRole("button", { name: "Perfil", exact: true }).getAttribute("aria-current"), "page");
     await frame.getByRole("button", { name: "Perfil", exact: true }).press("Home");
@@ -71,12 +73,22 @@ try {
 
   // Câmera lenta não altera o código
   await go("/componente/abas-deslizantes");
+  await page.waitForTimeout(400);
   await page.getByRole("button", { name: /Câmera lenta/ }).click();
   assert.match(await page.locator(".code pre").innerText(), /--speed:620ms/);
   const tabs = page.frameLocator(".stage iframe");
   await tabs.getByRole("tab", { name: "Equipe" }).click();
   assert.equal(await tabs.getByRole("tab", { name: "Equipe" }).getAttribute("aria-selected"), "true");
   step("câmera lenta e abas");
+
+  // Prévias nunca maiores que o palco (sem barra de rolagem)
+  for (const id of ["troca-de-telas", "gaveta-em-camadas", "cartao-para-pagina", "acordeao-expansivel"]) {
+    await go("/componente/" + id);
+    await page.waitForTimeout(300);
+    const fr = await (await page.locator(".stage iframe").elementHandle()).contentFrame();
+    assert.ok(await fr.evaluate(() => { const r = document.body.firstElementChild.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }), `${id} cabe no palco`);
+  }
+  step("prévias cabem no palco");
 
   // Rotas auxiliares
   await go("/configuracoes");

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { animations } from "../src/modules/animations";
 import { readableOn } from "../src/modules/animations/generate";
-import { catalog, easingCss, easings, settingsFor, activeCategories, categoryCount } from "../src/registry/catalog";
+import { catalog, easingCss, easings, settingsFor, activeCategories, categoryCount, upcomingCategories } from "../src/registry/catalog";
 import { generate } from "../src/utils/generate";
 import { bezierEasing } from "../src/utils/bezier";
 
@@ -44,6 +44,9 @@ describe("Catálogo", () => {
   it("tags são palavras úteis, não sobras de frase", () => {
     const junk = ["com", "que", "e", "de", "um", "por", "todo", "normal,"];
     for (const e of catalog) for (const t of e.tags) expect(junk, `${e.id}: ${t}`).not.toContain(t.toLowerCase());
+  });
+  it("nenhuma categoria fica vazia", () => {
+    expect(upcomingCategories).toHaveLength(0);
   });
   it("só mostra categorias com componentes na navegação", () => {
     expect(activeCategories.length).toBeGreaterThan(0);
