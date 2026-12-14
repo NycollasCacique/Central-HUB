@@ -1,6 +1,6 @@
 {
   "name": "central-de-componentes",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,8 @@
     "test:browser": "node scripts/verify-browser.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "lucide-react": "^0.468.0",
     "prismjs": "^1.29.0",
     "react": "^19.0.0",

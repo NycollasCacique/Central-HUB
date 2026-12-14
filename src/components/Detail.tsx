@@ -1,143 +1,186 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Heart, RotateCcw, SlidersHorizontal } from "lucide-react";
-import { catalog, categories, defaults, type Settings } from "../registry/catalog";
-import { animations } from '../modules/animations';
+import { ArrowLeft, Heart, RotateCcw, Turtle } from "lucide-react";
+import { catalog, categories, settingsFor, type Settings } from "../registry/catalog";
+import { animations } from "../modules/animations";
 import { Preview } from "./Preview";
 import { CodePanel } from "./CodePanel";
-export function Detail({
-  favorites,
-  toggle,
-}: {
-  favorites: string[];
-  toggle: (id: string) => void;
-}) {
+import { EasingPicker } from "./CurveLab";
+import { CategoryIcon } from "./Brand";
+
+type Range = [keyof Settings, string, number, number, number, string];
+
+const MENU_CONTROLS: (keyof Settings)[] = ["speed", "easing", "intensity", "radius", "iconSize", "width", "count"];
+const ranges: Range[] = [
+  ["speed", "Duração", 150, 3000, 10, "ms"],
+  ["intensity", "Intensidade", 0, 30, 1, "px"],
+  ["radius", "Arredondamento", 0, 36, 1, "px"],
+  ["iconSize", "Tamanho dos ícones", 16, 30, 1, "px"],
+  ["width", "Largura", 240, 600, 10, "px"],
+  ["count", "Quantidade de itens", 3, 5, 1, ""],
+  ["size", "Tamanho", 8, 180, 1, "px"],
+  ["height", "Altura", 2, 30, 1, "px"],
+  ["thickness", "Espessura", 1, 14, 1, "px"],
+  ["gap", "Espaço entre pontos", 2, 30, 1, "px"],
+  ["value", "Percentual", 0, 100, 1, "%"],
+  ["scale", "Escala inicial", 1, 1.25, 0.01, "×"],
+  ["fontSize", "Tamanho do texto", 16, 72, 1, "px"],
+  ["start", "Valor inicial", -1000, 5000, 10, ""],
+  ["end", "Valor final", -1000, 50000, 10, ""],
+];
+const textLabels: Partial<Record<keyof Settings, string>> = {
+  text: "Texto",
+  successText: "Texto de sucesso",
+  tabLabels: "Abas (separe com |)",
+};
+const colors = [
+  ["primary", "Principal"],
+  ["secondary", "Secundária"],
+  ["background", "Superfície"],
+  ["icons", "Texto e ícones"],
+] as const;
+
+const seconds = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} s` : `${ms} ms`);
+
+export function Detail({ favorites, toggle }: { favorites: string[]; toggle: (id: string) => void }) {
   const { id } = useParams();
   const entry = catalog.find((e) => e.id === id);
-  const [settings, setSettings] = useState<Settings>({ ...defaults });
+  const [settings, setSettings] = useState<Settings>(() => settingsFor(entry));
+  const [slow, setSlow] = useState(false);
+  const [replay, setReplay] = useState(0);
+
   if (!entry)
     return (
       <div className="empty">
         <h1>Componente não encontrado</h1>
-        <Link to="/">Voltar à biblioteca</Link>
+        <p>Ele pode ter mudado de nome. Procure na biblioteca.</p>
+        <Link className="btn primary" to="/">Voltar à biblioteca</Link>
       </div>
     );
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
-    setSettings((s) => ({ ...s, [key]: value }));
-  const ranges: [keyof Settings, string, number, number, number, string][] = [
-    ["speed", "Duração", 100, 1200, 20, "ms"],
-    ["intensity", "Intensidade", 0, 24, 1, "px"],
-    ["radius", "Arredondamento", 0, 36, 1, "px"],
-    ["iconSize", "Tamanho dos ícones", 16, 30, 1, "px"],
-    ["width", "Largura", 260, 600, 10, "px"],
-    ["count", "Quantidade de itens", 3, 5, 1, ""],
-  ];
-  const mod = animations.find(m=>m.id===entry.variant);
-  const extraRanges: typeof ranges = [
-    ['size','Tamanho',8,180,1,'px'],['height','Altura',2,30,1,'px'],['thickness','Espessura',1,12,1,'px'],
-    ['gap','Distância entre pontos',2,30,1,'px'],['value','Percentual',0,100,1,'%'],
-    ['scale','Escala',1,1.2,.01,''],['fontSize','Tamanho da fonte',16,64,1,'px'],
-    ['start','Valor inicial',-1000,5000,10,''],['end','Valor final',-1000,10000,10,''],
-  ];
+
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings((s) => ({ ...s, [key]: value }));
+  const mod = animations.find((m) => m.id === entry.variant);
+  const controls = mod ? mod.controls : MENU_CONTROLS.filter((k) => k !== "intensity" || ["slide", "liquid", "float", "bubble"].includes(entry.variant));
+  const cat = categories.find((c) => c[0] === entry.category);
+  const saved = favorites.includes(entry.id);
+  const motionRanges = ranges.filter(([k]) => k === "speed" && controls.includes(k));
+  const shapeRanges = ranges.filter(([k]) => k !== "speed" && controls.includes(k));
+  const texts = controls.filter((k) => k in textLabels);
+  const isMenu = !mod;
+
+  const renderRange = ([key, label, min, max, step, unit]: Range) => (
+    <label className="range" key={key}>
+      <span className="range-top">
+        {label}
+        <output>{key === "speed" ? seconds(settings.speed) : `${settings[key]}${unit === "×" ? "×" : unit}`}</output>
+      </span>
+      <input type="range" aria-label={label} min={min} max={max} step={step} value={settings[key] as number} onChange={(e) => set(key, Number(e.target.value) as never)} />
+    </label>
+  );
+
   return (
-    <>
+    <div className="detail">
       <Link className="back" to={`/categoria/${entry.category}`}>
-        <ArrowLeft size={16} /> {categories.find(c=>c[0]===entry.category)?.[1]}
+        <ArrowLeft size={16} /> {cat?.[1]}
       </Link>
-      <div className="page-heading">
+      <header className="detail-head">
         <div>
-          <span className="eyebrow">PLAYGROUND INTERATIVO</span>
           <h1>{entry.name}</h1>
-          <p>{entry.description}</p>
+          <p className="lede">{entry.description}</p>
+          <ul className="tags" aria-label="Tags">
+            {cat && (
+              <li className="tag-cat">
+                <CategoryIcon name={cat[2]} size={14} /> {cat[1]}
+              </li>
+            )}
+            {entry.tags.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         </div>
-        <button
-          className={`button ${favorites.includes(entry.id) ? "saved" : ""}`}
-          onClick={() => toggle(entry.id)}
-        >
-          <Heart
-            size={16}
-            fill={favorites.includes(entry.id) ? "currentColor" : "none"}
-          />{" "}
-          {favorites.includes(entry.id) ? "Favoritado" : "Favoritar"}
+        <button className={`btn ${saved ? "saved" : ""}`} aria-pressed={saved} onClick={() => toggle(entry.id)}>
+          <Heart size={16} fill={saved ? "currentColor" : "none"} /> {saved ? "Nos favoritos" : "Favoritar"}
         </button>
-      </div>
+      </header>
+
       <div className="playground">
-        <section className="live-preview">
-          <div className="preview-label">
-            <span className="live-dot" /> Prévia ao vivo{" "}
-            <span>Interaja com os itens ↓</span>
+        <section className="stage" aria-label="Prévia ao vivo">
+          <div className="stage-bar">
+            <span className="stage-title">
+              <span className="live" aria-hidden="true" /> Prévia ao vivo
+              {slow && <span className="slow-badge">4× mais lento</span>}
+            </span>
+            <div className="stage-tools">
+              <button type="button" className={`tool ${slow ? "on" : ""}`} aria-pressed={slow} onClick={() => setSlow(!slow)} title="Assistir em câmera lenta">
+                <Turtle size={16} /> Câmera lenta
+              </button>
+              <button type="button" className="tool" onClick={() => setReplay((r) => r + 1)} title="Recomeçar a prévia">
+                <RotateCcw size={15} /> Repetir
+              </button>
+            </div>
           </div>
-          <Preview
-            variant={entry.variant}
-            settings={settings}
-            title={`Prévia de ${entry.name}`}
-          />
-          <div className="preview-foot">
-            HTML · CSS · JavaScript <span>Teclado: Tab e setas</span>
-          </div>
+          <Preview variant={entry.variant} settings={settings} slow={slow ? 4 : 1} replay={replay} title={`Prévia de ${entry.name}`} />
+          <p className="stage-foot">{isMenu ? "Clique nos ícones ou use Tab e as setas do teclado." : "Interaja com o componente. A câmera lenta muda só a prévia, o código mantém a duração real."}</p>
         </section>
-        <section className="properties">
-          <h2>
-            <SlidersHorizontal size={16} /> Personalizar
-          </h2>
-          <div className="color-controls">
-            {(
-              [
-                ["primary", "Cor principal"],
-                ["secondary", "Cor secundária"],
-                ["background", "Fundo da barra"],
-                ["icons", "Cor dos ícones"],
-              ] as const
-            ).map(([key, label]) => (
-              <label key={key}>
-                {label}
-                <span>
-                  <input
-                    type="color"
-                    value={settings[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                  />
-                  <small>{settings[key]}</small>
-                </span>
+
+        <section className="panel" aria-label="Personalizar">
+          <div className="panel-group">
+            <h2>Movimento</h2>
+            {motionRanges.map(renderRange)}
+            {controls.includes("easing") && (
+              <div className="field">
+                <span className="field-label">Curva</span>
+                <EasingPicker value={settings.easing} onChange={(e) => set("easing", e)} />
+              </div>
+            )}
+            {controls.includes("direction") && (
+              <label className="field">
+                <span className="field-label">Direção</span>
+                <select value={settings.direction} onChange={(e) => set("direction", e.target.value as Settings["direction"])}>
+                  <option value="left">Da esquerda</option>
+                  <option value="right">Da direita</option>
+                  <option value="top">De cima</option>
+                  <option value="bottom">De baixo</option>
+                </select>
               </label>
-            ))}
+            )}
           </div>
-          {mod?.controls.filter(k=>['text','successText','tabLabels','direction'].includes(k)).map(k=><label className="range-control" key={k}>{({text:'Texto',successText:'Texto de sucesso',tabLabels:'Abas (separadas por |)',direction:'Direção'})[k as 'text']}{k==='direction'?<select aria-label="Direção" value={settings.direction} onChange={e=>set('direction',e.target.value as Settings['direction'])}>{['left','right','top','bottom'].map((v,i)=><option key={v} value={v}>{['Esquerda','Direita','Cima','Baixo'][i]}</option>)}</select>:<input aria-label={k==='text'?'Texto':k==='successText'?'Texto de sucesso':'Abas (separadas por |)'} value={String(settings[k as keyof Settings])} onChange={e=>set(k as keyof Settings,e.target.value)}/>}</label>)}
-          {(mod ? [...ranges,...extraRanges].filter(([k])=>mod.controls.includes(k)) : ranges)
-            .filter(
-              ([key]) =>
-                !!mod || key !== "intensity" ||
-                ["slide", "liquid", "float", "bubble"].includes(entry.variant),
-            )
-            .map(([key, label, min, max, step, unit]) => (
-              <label className="range-control" key={key}>
-                <span>
-                  {label}
-                  <output>
-                    {settings[key]}
-                    {unit}
-                  </output>
-                </span>
-                <input
-                  type="range"
-                  aria-label={label}
-                  min={min}
-                  max={max}
-                  step={step}
-                  value={settings[key]}
-                  onChange={(e) => set(key, Number(e.target.value))}
-                />
-              </label>
-            ))}
-          <button
-            className="button reset"
-            onClick={() => setSettings({ ...defaults })}
-          >
+
+          <div className="panel-group">
+            <h2>Cores</h2>
+            <div className="swatches">
+              {colors.map(([key, label]) => (
+                <label key={key} className="swatch">
+                  <input type="color" value={settings[key]} onChange={(e) => set(key, e.target.value)} aria-label={`Cor ${label.toLowerCase()}`} />
+                  <span>
+                    {label}
+                    <small>{settings[key]}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {(shapeRanges.length > 0 || texts.length > 0) && (
+            <div className="panel-group">
+              <h2>{texts.length ? "Forma e conteúdo" : "Forma"}</h2>
+              {texts.map((k) => (
+                <label className="field" key={k}>
+                  <span className="field-label">{textLabels[k]}</span>
+                  <input type="text" aria-label={textLabels[k]} value={String(settings[k])} onChange={(e) => set(k, e.target.value as never)} />
+                </label>
+              ))}
+              {shapeRanges.map(renderRange)}
+            </div>
+          )}
+
+          <button type="button" className="btn ghost reset" onClick={() => setSettings(settingsFor(entry))}>
             <RotateCcw size={14} /> Restaurar padrão
           </button>
         </section>
       </div>
-      <CodePanel variant={entry.variant} settings={settings} />
-    </>
+
+      <CodePanel id={entry.id} variant={entry.variant} settings={settings} />
+    </div>
   );
 }

@@ -1,83 +1,83 @@
 # Central de Componentes
 
-Biblioteca pessoal de interações web, em português brasileiro. Primeira versão com seis menus inferiores reais, prévias clicáveis, configurações ao vivo e código exportável. Não utiliza backend ou autenticação.
+Biblioteca de componentes de interface com animações ajustadas à mão, em português brasileiro. Cada componente tem prévia ao vivo, personalização de cores, duração e curva de movimento, e código exportável que funciona sozinho.
+
+**Online:** https://nycollascacique.github.io/Central-HUB/
+
+## O que tem
+
+- **22 componentes** em 10 categorias: menus inferiores, botões, carregamentos, alertas, indicadores, navegação, abas, painéis, entradas e textos animados.
+- **Laboratório de curvas** na página inicial: um gráfico de easing ao vivo com quadros fantasmas (onion skin) mostrando o espaçamento do movimento.
+- **Playground** em cada componente: duração, curva (suave, elástica, expressiva, linear), cores e formas, com câmera lenta (4×) e botão de repetir. A câmera lenta muda só a prévia; o código exportado mantém a duração real.
+- **Código pronto**: HTML completo autônomo, abas separadas de HTML, CSS e JavaScript, e versão React + TypeScript para os menus.
+- Temas claro e escuro, favoritos salvos no navegador, navegação por teclado e respeito à preferência de movimento reduzido.
 
 ## Executar
 
-Instale Node.js 22 LTS ou superior e execute na pasta do projeto:
+Requer Node.js 22 ou superior.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite, normalmente `http://127.0.0.1:5173`.
-
-Neste workspace, `iniciar.cmd` também inicia a aplicação com o runtime portátil preparado durante a implementação, sem depender de Node no PATH. A pasta `.tools` é apenas infraestrutura local e não deve ser distribuída como código-fonte.
+No Windows, `iniciar.cmd` também abre o servidor de desenvolvimento.
 
 ```sh
-npm test
-npm run build
+npm test          # testes de registro, busca, geração de código e movimento
+npm run build     # build de produção em dist/
 ```
 
-O build estático fica em `dist/`. Ao hospedar, configure fallback de todas as rotas para `index.html` (React Router usa BrowserRouter).
+O deploy no GitHub Pages é automático a cada push na `main` (`.github/workflows/deploy.yml`).
 
-## Tecnologias
+## Verificação no navegador
 
-React 19, TypeScript, Vite, Tailwind CSS 4, Lucide React, React Router, Prism e Vitest. Estados locais usam hooks; favoritos e tema usam LocalStorage. A aplicação respeita a preferência de movimento reduzido.
+Com o build servido localmente:
+
+```sh
+npm run build
+npx vite preview --port 4173
+```
+
+Em outro terminal:
+
+```sh
+npm run test:browser              # fluxos do app: busca, favoritos, tema, menus, câmera lenta, mobile
+node scripts/verify-animations.mjs  # os 16 componentes modulares: teclado e estados
+```
+
+Por padrão os scripts usam o Edge. Para outro navegador, defina `BROWSER_CHANNEL=chrome` ou `BROWSER_PATH=/caminho/do/navegador`.
 
 ## Organização
 
 ```text
 src/
-  App.tsx                 Layout e rotas
-  main.tsx                Entrada e provedor de roteamento
+  App.tsx                    Layout, navegação e rotas
+  registry/catalog.ts        Categorias, curvas, padrões e cadastro dos componentes
+  modules/animations/        Um arquivo por componente (HTML, CSS, JS, controles e padrões)
+  modules/library/           Página inicial, categorias e cards
   components/
-    Preview.tsx           Prévia isolada do documento exportado
-    Detail.tsx            Playground e controles
-    CodePanel.tsx         Abas, destaque, cópia e download
-  registry/catalog.ts     Categorias, componentes, tipos e padrões
-  modules/library/        Dashboard, filtros e cards do catálogo
+    CurveLab.tsx             Laboratório de curvas e seletor de curva
+    Detail.tsx               Playground de personalização
+    Preview.tsx              Prévia isolada em iframe, com carregamento sob demanda
+    CodePanel.tsx            Abas de código, cópia e download
+    Brand.tsx                Logo e ícones das categorias
   utils/
-    generate.ts           Documentos HTML, CSS, JS e integração TSX
-    storage.ts            Persistência local
-  styles/app.css          Design system e responsividade
-tests/catalog.test.ts     Registro, pesquisa e geração de código
+    generate.ts              Geração dos menus inferiores
+    bezier.ts                Avaliação de curvas cubic-bezier
+  styles/app.css             Design system e responsividade
+tests/                       Testes automatizados (Vitest)
+scripts/                     Verificação no navegador (Playwright)
 ```
 
-## Uso
+## Cadastrar um componente
 
-Navegue pela sidebar ou pelos atalhos do dashboard. Cada card permite experimentar o menu diretamente. Abra o título do card para personalizar cores, velocidade, intensidade quando aplicável, largura, ícones, arredondamento e quantidade de itens. Restaurar padrão redefine todos os controles.
+1. Crie um arquivo em `src/modules/animations/` com `id`, `name`, `category`, `description`, `tags`, `html`, `css`, `js`, `controls` e `defaults`.
+2. Use as variáveis CSS disponíveis: `--primary`, `--secondary`, `--background`, `--on-primary`, `--muted`, `--speed`, `--ease`, `--size`, `--width`, `--height`, `--thickness`, `--gap`, `--radius`, `--intensity`, `--scale` e `--fontSize`. Os seletores são isolados automaticamente com o prefixo do componente.
+3. Defina em `defaults` a duração e a curva certas para o tipo de movimento. Como referência: loops entre 1,2 e 2 segundos, transições de resposta entre 500 e 700 ms, entradas entre 900 ms e 1,3 s.
+4. Deixe o estado final como estilo base e anime a partir dele (`@keyframes ... { from { ... } }`). Assim o componente continua completo quando o movimento reduzido está ativo.
+5. Importe o arquivo em `src/modules/animations/index.ts`. Categoria, contagem, busca e filtros são derivados do registro. Categorias sem componentes ficam em "Em breve" na barra lateral.
 
-O playground usa exatamente o documento exibido na aba Código completo. HTML, CSS e JavaScript são partes desse mesmo documento. O arquivo completo pode ser aberto sozinho em um navegador. A aba React + TypeScript fornece um componente TSX com imports e um iframe isolado contendo o documento, sem bibliotecas de ícones ou CSS externo. Essa integração preserva os eventos e estilos da prévia; não é uma conversão para elementos DOM nativos do React.
+## Tecnologias
 
-Favoritos e tema ficam salvos no navegador por origem. Se o navegador bloquear armazenamento, a sessão continua funcionando, mas os dados não persistem. A cópia depende da Clipboard API e de um contexto seguro (localhost ou HTTPS); o botão de download permite obter o código quando a cópia estiver indisponível.
-
-## Adicionar uma categoria
-
-Adicione identificador, nome e ícone em `categories` no registro e o ícone correspondente em `icons` no layout. A rota `/categoria/:category`, a contagem e os filtros são derivados do registro. Categorias sem entradas mostram um estado vazio.
-
-## Cadastrar uma animação
-
-1. Cadastre metadados em `catalog`: id único, nome, descrição, categoria, tags, data, destaque e tecnologias realmente implementadas.
-2. Para uma nova família de interação, adicione seu identificador ao tipo `Variant` e implemente os estilos e eventos em `generate.ts`. As seis variantes atuais compartilham a base acessível de navegação, mas têm estilos de movimento próprios.
-3. Retorne somente arquivos implementados. Para outra estrutura além de menus, amplie o contrato de geração e o renderer `Preview` antes de anunciar a tecnologia no catálogo.
-4. Atualize os testes para verificar o documento autônomo e as opções suportadas.
-
-## Verificação manual
-
-Após iniciar, percorra dashboard, oito categorias, favoritos, configurações, seis playgrounds e rota inexistente. Teste pesquisa com `SELECAO` e `orgânico`, ordenações e filtros combinados; favorite, recarregue e confira persistência. Alterne os temas, clique em todos os itens de cada menu e use Tab, setas, Home e End. Mude cada controle, compare prévia e código e abra o HTML baixado fora da aplicação. Verifique mobile em 375 px e desktop em 1440 px, além de movimento reduzido no sistema.
-
-Os testes automatizados cobrem registro, pesquisa e geração. Validação em navegador deve ser executada antes de considerar todos os critérios de entrega confirmados.
-
-### Validação executada
-
-- Build de produção com TypeScript e Vite aprovado.
-- 10 testes de registro, busca, filtros e geração de código aprovados.
-- Verificação automatizada no Edge aprovada: rotas, seis prévias e playgrounds, teclado, personalização, cópia, favoritos após recarregar, tema persistido e larguras de 1440 px e 375 px. Sem exceções JavaScript capturadas.
-
-Para repetir a verificação no Windows com Edge instalado, mantenha `npm run dev` em um terminal e execute `npm run test:browser` em outro. As capturas são gravadas em `tests/desktop.png` e `tests/mobile.png`.
-
-## Expans?o da biblioteca
-
-O cat?logo atual cont?m 22 componentes em 14 categorias: seis menus originais e 16 anima??es adicionais. Consulte [o relat?rio da expans?o](tests/EXPANSAO.md) para arquitetura, arquivos e valida??es. As novas anima??es s?o cadastradas em m?dulos individuais em `src/modules/animations/`; a exporta??o dispon?vel ? HTML/CSS/JavaScript independente.
+React 19, TypeScript, Vite, Tailwind CSS 4 (apenas a base), React Router, Lucide, Prism, Vitest e Playwright. Tipografia: Bricolage Grotesque e JetBrains Mono, servidas localmente.

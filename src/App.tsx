@@ -1,16 +1,180 @@
-import { Library } from './modules/library/Library';
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Layers, LayoutDashboard, PanelLeft, PanelBottom, MousePointer2, LoaderCircle, TextCursorInput, ArrowRightLeft, Bell, Heart, Settings, Search, Sun, Moon, Menu, X, Code2 } from 'lucide-react';
-import { categories, catalog } from './registry/catalog';
-import { usePersisted } from './utils/storage';
-import { Detail } from './components/Detail';
-const icons=[PanelLeft,PanelBottom,MousePointer2,Layers,LoaderCircle,TextCursorInput,ArrowRightLeft,Bell];
-export default function App(){
- const [theme,setTheme]=usePersisted<'dark'|'light'>('central-theme','dark');const [favorites,setFavorites]=usePersisted<string[]>('central-favorites',[]);const [query,setQuery]=useState('');const [mobile,setMobile]=useState(false);const location=useLocation();const navigate=useNavigate();
- useEffect(()=>{document.documentElement.dataset.theme=theme;},[theme]);useEffect(()=>{setMobile(false);window.scrollTo(0,0);},[location.pathname]);
- useEffect(()=>{const shortcut=(event:KeyboardEvent)=>{if(event.key==='/' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement) && !(event.target instanceof HTMLSelectElement)){event.preventDefault();document.querySelector<HTMLInputElement>('.global-search input')?.focus();}};window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);},[]);
- const toggle=(id:string)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
- return <div className="app-shell"><aside className={`sidebar ${mobile?'open':''}`}><Link to="/" className="brand"><span className="brand-mark"><Layers size={22}/></span><span>central<span className="brand-sub">DE COMPONENTES</span></span><span className="version">v1.0</span></Link><button className="mobile-close" onClick={()=>setMobile(false)} aria-label="Fechar menu"><X/></button><div className="workspace"><span className="workspace-icon">C</span><div>Meu workspace<small>Biblioteca pessoal</small></div><span className="workspace-dot"/></div><nav aria-label="Navegação principal"><NavLink to="/" end><LayoutDashboard size={18}/>Visão geral</NavLink><p className="nav-label">BIBLIOTECA <span>{catalog.length}</span></p>{categories.map(([id,name],i)=>{const Icon=icons[i] || Layers;return <NavLink to={`/categoria/${id}`} key={id}><Icon size={18}/>{name}<span className="count">{catalog.filter(c=>c.category===id).length}</span></NavLink>;})}<div className="nav-divider"/><NavLink to="/favoritos"><Heart size={18}/>Favoritos<span className="count">{favorites.length}</span></NavLink><NavLink to="/configuracoes"><Settings size={18}/>Configurações</NavLink></nav><div className="sidebar-bottom"><div className="local-note"><span className="live-dot"/> Seu espaço de criação<p>Pequenos detalhes.<br/>Grandes experiências.</p><Code2 size={25}/></div><span className="local-storage">Armazenamento local <span>●</span></span></div></aside>{mobile&&<button className="scrim" aria-label="Fechar navegação" onClick={()=>setMobile(false)}/>}<div className="main-shell"><header className="topbar"><button className="mobile-toggle" aria-label="Abrir menu" onClick={()=>setMobile(true)}><Menu/></button><span className="breadcrumb">Workspace <span>/</span> <strong>{location.pathname.startsWith('/componente')?'Playground':location.pathname==='/favoritos'?'Favoritos':location.pathname==='/configuracoes'?'Configurações':categories.find(([id])=>location.pathname.endsWith(id))?.[1]||'Visão geral'}</strong></span><div className="global-search"><Search size={16}/><input aria-label="Pesquisa global" placeholder="Buscar componentes..." value={query} onChange={e=>{setQuery(e.target.value);if(location.pathname.startsWith('/componente')||location.pathname==='/configuracoes')navigate('/');}}/><kbd>/</kbd></div><button className="theme-toggle" aria-label={theme==='dark'?'Ativar tema claro':'Ativar tema escuro'} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><span className="avatar">EU</span></header><main><Routes><Route path="/" element={<Library dashboard query={query} setQuery={setQuery} favorites={favorites} toggle={toggle}/>}/><Route path="/categoria/:category" element={<Library query={query} setQuery={setQuery} favorites={favorites} toggle={toggle}/>}/><Route path="/favoritos" element={<Library favoritesOnly query={query} setQuery={setQuery} favorites={favorites} toggle={toggle}/>}/><Route path="/componente/:id" element={<Detail key={location.pathname} favorites={favorites} toggle={toggle}/>}/><Route path="/configuracoes" element={<><span className="eyebrow">SEU WORKSPACE</span><h1>Configurações</h1><p className="muted">Uma biblioteca do seu jeito.</p><section className="settings-panel"><h2>Aparência</h2><p>Escolha o tema da interface. Sua preferência será salva neste navegador.</p><div className="actions"><button className={`button ${theme==='dark'?'primary':''}`} onClick={()=>setTheme('dark')}><Moon size={16}/> Escuro</button><button className={`button ${theme==='light'?'primary':''}`} onClick={()=>setTheme('light')}><Sun size={16}/> Claro</button></div><hr/><h2>Dados locais</h2><p>{favorites.length} favoritos salvos neste navegador. Não há envio de dados para um servidor.</p><button className="button" disabled={!favorites.length} onClick={()=>{if(window.confirm('Remover todos os favoritos deste navegador?'))setFavorites([]);}}>Limpar favoritos</button></section></>}/><Route path="*" element={<div className="empty"><h1>Página não encontrada</h1><Link to="/" className="button">Voltar ao início</Link></div>}/></Routes><footer>Feito para construir o próximo detalhe.<span>Central de Componentes <span className="footer-dot">·</span> v1.0</span></footer></main></div></div>;
+import { useEffect, useState } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Heart, Home, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
+import { CategoryIcon, Logo } from "./components/Brand";
+import { activeCategories, catalog, categoryCount, upcomingCategories } from "./registry/catalog";
+import { usePersisted } from "./utils/storage";
+import { Library } from "./modules/library/Library";
+import { Detail } from "./components/Detail";
+
+function Settings_({ theme, setTheme, favorites, clear }: { theme: string; setTheme: (t: "dark" | "light") => void; favorites: string[]; clear: () => void }) {
+  return (
+    <div className="settings">
+      <h1>Configurações</h1>
+      <p className="lede">Preferências guardadas só neste navegador.</p>
+      <section className="settings-block">
+        <h2>Aparência</h2>
+        <p>O tema muda a interface da biblioteca. As prévias continuam num palco escuro para as cores dos componentes ficarem fiéis.</p>
+        <div className="segmented" role="radiogroup" aria-label="Tema">
+          <button role="radio" aria-checked={theme === "dark"} onClick={() => setTheme("dark")}>
+            <Moon size={16} /> Escuro
+          </button>
+          <button role="radio" aria-checked={theme === "light"} onClick={() => setTheme("light")}>
+            <Sun size={16} /> Claro
+          </button>
+        </div>
+      </section>
+      <section className="settings-block">
+        <h2>Favoritos</h2>
+        <p>{favorites.length ? `${favorites.length} ${favorites.length === 1 ? "componente salvo" : "componentes salvos"} neste navegador.` : "Nenhum favorito salvo ainda."} Nada é enviado para servidor.</p>
+        <button
+          className="btn"
+          disabled={!favorites.length}
+          onClick={() => {
+            if (window.confirm("Remover todos os favoritos deste navegador?")) clear();
+          }}
+        >
+          Limpar favoritos
+        </button>
+      </section>
+    </div>
+  );
 }
 
+export default function App() {
+  const [theme, setTheme] = usePersisted<"dark" | "light">("central-theme", "dark");
+  const [favorites, setFavorites] = usePersisted<string[]>("central-favorites", []);
+  const [query, setQuery] = useState("");
+  const [mobile, setMobile] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#16142a" : "#f4f3fb");
+  }, [theme]);
+  useEffect(() => {
+    setMobile(false);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      const t = event.target;
+      if (event.key === "/" && !(t instanceof HTMLInputElement) && !(t instanceof HTMLTextAreaElement) && !(t instanceof HTMLSelectElement)) {
+        event.preventDefault();
+        document.querySelector<HTMLInputElement>(".global-search input")?.focus();
+      }
+      if (event.key === "Escape") setMobile(false);
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+
+  const toggle = (id: string) => setFavorites((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+  const libraryProps = { query, setQuery, favorites, toggle };
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${mobile ? "open" : ""}`} aria-label="Barra lateral">
+        <div className="sidebar-top">
+          <Link to="/" className="brand" aria-label="Central de Componentes, início">
+            <Logo />
+            <span className="brand-name">
+              Central
+              <small>de componentes</small>
+            </span>
+          </Link>
+          <button className="icon-btn mobile-only" onClick={() => setMobile(false)} aria-label="Fechar menu">
+            <X size={18} />
+          </button>
+        </div>
+        <nav aria-label="Navegação principal" className="nav">
+          <NavLink to="/" end>
+            <Home size={18} strokeWidth={1.8} /> Início
+          </NavLink>
+          <NavLink to="/favoritos">
+            <Heart size={18} strokeWidth={1.8} /> Favoritos
+            {favorites.length > 0 && <span className="count">{favorites.length}</span>}
+          </NavLink>
+          <p className="nav-heading">Categorias</p>
+          {activeCategories.map(([id, name, icon]) => (
+            <NavLink to={`/categoria/${id}`} key={id}>
+              <CategoryIcon name={icon} /> {name}
+              <span className="count">{categoryCount(id)}</span>
+            </NavLink>
+          ))}
+          {upcomingCategories.length > 0 && (
+            <details className="upcoming">
+              <summary>Em breve</summary>
+              <ul>
+                {upcomingCategories.map(([id, name]) => (
+                  <li key={id}>{name}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </nav>
+        <div className="sidebar-bottom">
+          <NavLink to="/configuracoes">
+            <Settings size={18} strokeWidth={1.8} /> Configurações
+          </NavLink>
+        </div>
+      </aside>
+      {mobile && <button className="scrim" aria-label="Fechar navegação" onClick={() => setMobile(false)} />}
+      <div className="main-shell">
+        <header className="topbar">
+          <button className="icon-btn mobile-only" aria-label="Abrir menu" onClick={() => setMobile(true)}>
+            <Menu size={18} />
+          </button>
+          <div className="global-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              aria-label="Pesquisa global"
+              placeholder={`Buscar entre ${catalog.length} componentes`}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (location.pathname.startsWith("/componente") || location.pathname === "/configuracoes") navigate("/");
+              }}
+            />
+            <kbd title="Atalho: tecla barra">/</kbd>
+          </div>
+          <button
+            className="icon-btn"
+            aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </header>
+        <main id="conteudo">
+          <Routes>
+            <Route path="/" element={<Library dashboard {...libraryProps} />} />
+            <Route path="/categoria/:category" element={<Library {...libraryProps} />} />
+            <Route path="/favoritos" element={<Library favoritesOnly {...libraryProps} />} />
+            <Route path="/componente/:id" element={<Detail key={location.pathname} favorites={favorites} toggle={toggle} />} />
+            <Route path="/configuracoes" element={<Settings_ theme={theme} setTheme={setTheme} favorites={favorites} clear={() => setFavorites([])} />} />
+            <Route
+              path="*"
+              element={
+                <div className="empty">
+                  <h1>Esta página não existe</h1>
+                  <p>O endereço pode ter mudado. A biblioteca inteira continua no início.</p>
+                  <Link to="/" className="btn primary">
+                    Voltar ao início
+                  </Link>
+                </div>
+              }
+            />
+          </Routes>
+        </main>
+        <footer className="site-footer">
+          <span>Central de Componentes, versão 2.0</span>
+          <a href="https://github.com/NycollasCacique/Central-HUB" target="_blank" rel="noreferrer">
+            Código no GitHub
+          </a>
+        </footer>
+      </div>
+    </div>
+  );
+}

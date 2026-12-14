@@ -1,93 +1,53 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Heart, Search, SlidersHorizontal, X } from "lucide-react";
 import {
-  PanelLeft,
-  PanelBottom,
-  MousePointer2,
-  Layers,
-  LoaderCircle,
-  TextCursorInput,
-  ArrowRightLeft,
-  Bell,
-  Heart,
-  Search,
-  ArrowUpRight,
-  ArrowRight,
-  X,
-  Code2,
-  Sparkles,
-  SlidersHorizontal,
-  LayoutDashboard,
-} from "lucide-react";
-import {
+  activeCategories,
   catalog,
   categories,
   filterCatalog,
+  settingsFor,
   type Entry,
 } from "../../registry/catalog";
 import { Preview } from "../../components/Preview";
-const icons = [
-  PanelLeft,
-  PanelBottom,
-  MousePointer2,
-  Layers,
-  LoaderCircle,
-  TextCursorInput,
-  ArrowRightLeft,
-  Bell,
-];
-function Card({
-  entry,
-  favorites,
-  toggle,
-  index,
-}: {
-  entry: Entry;
-  favorites: string[];
-  toggle: (id: string) => void;
-  index: number;
-}) {
+import { CurveLab } from "../../components/CurveLab";
+import { CategoryIcon } from "../../components/Brand";
+
+const categoryName = (id: string) => categories.find((c) => c[0] === id)?.[1] ?? "";
+
+function Card({ entry, saved, toggle }: { entry: Entry; saved: boolean; toggle: (id: string) => void }) {
   return (
-    <article className={`component-card card-${index % 6}`}>
-      <div className="card-preview">
-        <span className="preview-tag">INTERATIVO</span>
+    <article className="card">
+      <div className="card-stage">
+        <Preview lazy variant={entry.variant} settings={settingsFor(entry)} title={`Prévia de ${entry.name}`} />
         <button
-          className={`favorite ${favorites.includes(entry.id) ? "saved" : ""}`}
-          aria-label={`${favorites.includes(entry.id) ? "Desfavoritar" : "Favoritar"} ${entry.name}`}
+          className={`fav ${saved ? "saved" : ""}`}
+          aria-label={`${saved ? "Desfavoritar" : "Favoritar"} ${entry.name}`}
+          aria-pressed={saved}
           onClick={() => toggle(entry.id)}
         >
-          <Heart
-            size={16}
-            fill={favorites.includes(entry.id) ? "currentColor" : "none"}
-          />
+          <Heart size={16} fill={saved ? "currentColor" : "none"} />
         </button>
-        <Preview variant={entry.variant} title={`Prévia de ${entry.name}`} />
-        <span className="interact-hint">Clique para experimentar</span>
       </div>
-      <div className="card-body">
-        <Link to={`/componente/${entry.id}`} className="card-title">
-          {entry.name}
-          <ArrowUpRight size={17} />
-        </Link>
-        <p>{entry.description}</p>
-        <div className="card-bottom">
-          <span className="tech-badges">
-            <span>HTML</span>
-            <span>CSS</span>
-            <span>JS</span>
-            {entry.technologies.includes('React + TypeScript') && <span>TSX</span>}
-          </span>
-          <Link
-            to={`/componente/${entry.id}`}
-            aria-label={`Personalizar ${entry.name}`}
-          >
-            <SlidersHorizontal size={14} />
+      <div className="card-meta">
+        <div className="card-title-row">
+          <Link to={`/componente/${entry.id}`} className="card-title">
+            {entry.name}
+          </Link>
+          <Link to={`/componente/${entry.id}`} className="card-tune" aria-label={`Personalizar ${entry.name}`} title="Personalizar">
+            <SlidersHorizontal size={15} />
           </Link>
         </div>
+        <p>{entry.description}</p>
+        <span className="card-foot">
+          {categoryName(entry.category)}
+          {entry.technologies.includes("React + TypeScript") && <span className="tsx">com versão React</span>}
+        </span>
       </div>
     </article>
   );
 }
+
 export function Library({
   dashboard = false,
   favoritesOnly = false,
@@ -109,264 +69,150 @@ export function Library({
   const [categoryFilter, setCategoryFilter] = useState("");
   const [onlySaved, setOnlySaved] = useState(false);
   const [featured, setFeatured] = useState(false);
-  const name = dashboard
-    ? "Seu próximo projeto começa aqui."
-    : favoritesOnly
-      ? "Seus favoritos"
-      : categories.find((c) => c[0] === category)?.[1] ||
-        "Categoria não encontrada";
+  const cat = categories.find((c) => c[0] === category);
+
   const base = catalog.filter(
-    (e) =>
-      (!category || e.category === category) &&
-      (!categoryFilter || e.category === categoryFilter) &&
-      (!featured || e.featured),
+    (e) => (!category || e.category === category) && (!categoryFilter || e.category === categoryFilter) && (!featured || e.featured),
   );
-  const entries = filterCatalog(
-    base,
-    query,
-    technology,
-    favoritesOnly || onlySaved ? favorites : undefined,
-    order,
-  );
+  const entries = filterCatalog(base, query, technology, favoritesOnly || onlySaved ? favorites : undefined, order);
+  const filtered = Boolean(query || technology || categoryFilter || onlySaved || featured);
+
+  const clearAll = () => {
+    setQuery("");
+    setTechnology("");
+    setCategoryFilter("");
+    setOnlySaved(false);
+    setFeatured(false);
+  };
+
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">
-            {dashboard
-              ? "SEU LABORATÓRIO DE INTERFACES"
-              : favoritesOnly
-                ? "SUA COLEÇÃO"
-                : "EXPLORE A BIBLIOTECA"}
-          </span>
-          <h1>{name}</h1>
-          <p>
-            {dashboard
-              ? "Explore, personalize e leve boas interações para o seu código."
-              : favoritesOnly
-                ? "As interações que você quer manter por perto."
-                : "Componentes reais. Movimento com propósito. Código pronto para usar."}
-          </p>
-        </div>
-        {dashboard && (
-          <Link className="button primary" to="/categoria/menus-inferiores">
-            Explorar componentes <ArrowUpRight size={16} />
-          </Link>
-        )}
-      </div>
-      {dashboard && (
-        <>
-          <section className="stats">
-            <div>
-              <span className="stat-icon">
-                <Layers size={19} />
-              </span>
-              <div>
-                <small>Componentes disponíveis</small>
-                <strong>
-                  {catalog.length.toString().padStart(2, "0")}
-                  <span>Prontos para usar</span>
-                </strong>
-              </div>
+      {dashboard ? (
+        <section className="hero">
+          <div className="hero-copy">
+            <h1>Interfaces que se movem no tempo certo.</h1>
+            <p className="lede">
+              {catalog.length} componentes com duração e curva ajustadas à mão. Experimente aqui, mude as cores e o ritmo e leve o código pronto para o seu projeto.
+            </p>
+            <div className="hero-actions">
+              <a className="btn primary" href="#biblioteca" onClick={(e) => { e.preventDefault(); document.getElementById("biblioteca")?.scrollIntoView({ behavior: "smooth" }); }}>
+                Explorar a biblioteca
+              </a>
+              <button className="btn ghost" onClick={() => { setFeatured(true); document.getElementById("biblioteca")?.scrollIntoView({ behavior: "smooth" }); }}>
+                Ver os destaques
+              </button>
             </div>
-            <div>
-              <span className="stat-icon">
-                <PanelLeft size={19} />
-              </span>
-              <div>
-                <small>Categorias na biblioteca</small>
-                <strong>
-                  {categories.length.toString().padStart(2, "0")}
-                  <span>Espaço para expandir</span>
-                </strong>
-              </div>
-            </div>
-            <div>
-              <span className="stat-icon">
-                <Heart size={19} />
-              </span>
-              <div>
-                <small>Seus favoritos</small>
-                <strong>
-                  {favorites.length.toString().padStart(2, "0")}
-                  <span>Sua coleção pessoal</span>
-                </strong>
-              </div>
-            </div>
-          </section>
-          <section className="hero-banner">
-            <div>
-              <span className="new-badge">
-                <span className="live-dot" /> PRIMEIRO MÓDULO DISPONÍVEL
-              </span>
-              <h2>
-                Navegação que se move
-                <br />
-                com as suas ideias<span>.</span>
-              </h2>
-              <p>
-                Seis formas de transformar um menu inferior
-                <br />
-                em uma experiência memorável.
-              </p>
-              <Link to="/categoria/menus-inferiores">
-                Conhecer os menus inferiores <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="hero-art" aria-hidden="true">
-              <div className="orbit orbit-one" />
-              <div className="orbit orbit-two" />
-              <div className="art-chip">
-                <Code2 size={16} /> interação em cada detalhe
-              </div>
-              <div className="art-menu">
-                {[LayoutDashboard, Search, Heart, Bell].map((Icon, i) => (
-                  <span key={i} className={i === 0 ? "selected" : ""}>
-                    <Icon size={24} />
-                  </span>
-                ))}
-              </div>
-              <span className="art-caption">
-                <span className="live-dot" /> pronto para o seu próximo projeto
-              </span>
-            </div>
-          </section>
-          <div className="quick-categories">
-            {categories.slice(0, 4).map(([id, label], i) => {
-              const Icon = icons[i] || Layers;
-              return (
-                <Link to={`/categoria/${id}`} key={id}>
-                  <Icon size={16} />
-                  {label}
-                  <span>{catalog.filter((e) => e.category === id).length}</span>
-                </Link>
-              );
-            })}
+            <ul className="hero-facts">
+              <li><strong>{activeCategories.length}</strong> categorias</li>
+              <li><strong>4</strong> curvas de movimento</li>
+              <li><strong>0</strong> dependências no código exportado</li>
+            </ul>
           </div>
-        </>
+          <CurveLab />
+        </section>
+      ) : (
+        <header className="page-head">
+          {cat && (
+            <span className="page-icon">
+              <CategoryIcon name={cat[2]} size={22} />
+            </span>
+          )}
+          <div>
+            <h1>{favoritesOnly ? "Favoritos" : cat?.[1] ?? "Categoria não encontrada"}</h1>
+            <p className="lede">
+              {favoritesOnly
+                ? "Os componentes que você quer manter por perto. Ficam salvos neste navegador."
+                : cat?.[3] ?? "Escolha uma categoria na barra lateral."}
+            </p>
+          </div>
+        </header>
       )}
-      <div className="section-heading library-heading">
-        <div>
-          <h2>
-            {dashboard
-              ? "Explore os componentes"
-              : favoritesOnly
-                ? "Componentes salvos"
-                : "Todos os componentes"}{" "}
-            <span className="number-badge">{entries.length}</span>
+
+      <section className="library" id="biblioteca" aria-labelledby="lib-title">
+        <div className="library-head">
+          <h2 id="lib-title">
+            {dashboard ? "Biblioteca" : favoritesOnly ? "Salvos" : "Componentes"} <span className="tally">{entries.length}</span>
           </h2>
-          <p>
-            {dashboard
-              ? "Encontre a interação certa para a sua próxima interface."
-              : "Experimente a prévia ou abra um componente para personalizar."}
-          </p>
+          {dashboard && (
+            <div className="tabs-inline" role="tablist" aria-label="Coleção">
+              <button role="tab" aria-selected={!featured} onClick={() => setFeatured(false)}>Todos</button>
+              <button role="tab" aria-selected={featured} onClick={() => setFeatured(true)}>Destaques</button>
+            </div>
+          )}
         </div>
-        <span className="available">
-          <span className="live-dot" /> Prévias funcionais
-        </span>
-      </div>
-      <div className="filterbar">
-        <div className="filter-search">
-          <Search size={16} />
-          <input
-            aria-label="Pesquisar no catálogo"
-            placeholder="Buscar por nome, descrição ou tag..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {query && (
-            <button aria-label="Limpar busca" onClick={() => setQuery("")}>
-              <X size={14} />
+
+        <div className="filterbar">
+          <label className="filter-search">
+            <Search size={16} aria-hidden="true" />
+            <input aria-label="Pesquisar no catálogo" placeholder="Nome, descrição ou tag" value={query} onChange={(e) => setQuery(e.target.value)} />
+            {query && (
+              <button type="button" aria-label="Limpar busca" onClick={() => setQuery("")}>
+                <X size={14} />
+              </button>
+            )}
+          </label>
+          {!category && !favoritesOnly && (
+            <select aria-label="Filtrar categoria" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="">Todas as categorias</option>
+              {activeCategories.map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          )}
+          <select aria-label="Filtrar tecnologia" value={technology} onChange={(e) => setTechnology(e.target.value)}>
+            <option value="">Qualquer tecnologia</option>
+            {[...new Set(catalog.flatMap((e) => e.technologies))].map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+          <select aria-label="Ordenar componentes" value={order} onChange={(e) => setOrder(e.target.value)}>
+            <option value="recent">Mais recentes</option>
+            <option value="alpha">Nome, de A a Z</option>
+          </select>
+          {!favoritesOnly && (
+            <button
+              type="button"
+              className={`toggle-btn ${onlySaved ? "on" : ""}`}
+              aria-label="Mostrar só favoritos"
+              aria-pressed={onlySaved}
+              title="Mostrar só favoritos"
+              onClick={() => setOnlySaved(!onlySaved)}
+            >
+              <Heart size={16} fill={onlySaved ? "currentColor" : "none"} />
             </button>
           )}
         </div>
-        {!category && (
-          <select
-            aria-label="Filtrar categoria"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="">Todas as categorias</option>
-            {categories.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
+
+        {entries.length ? (
+          <div className="grid">
+            {entries.map((entry) => (
+              <Card key={entry.id} entry={entry} saved={favorites.includes(entry.id)} toggle={toggle} />
             ))}
-          </select>
+          </div>
+        ) : (
+          <div className="empty">
+            {favoritesOnly && !favorites.length ? (
+              <>
+                <h2>Nenhum favorito ainda</h2>
+                <p>Toque no coração de um componente para guardar aqui.</p>
+                <Link className="btn primary" to="/">Explorar a biblioteca</Link>
+              </>
+            ) : !base.length && !filtered ? (
+              <>
+                <h2>Esta categoria ainda está vazia</h2>
+                <p>Os primeiros componentes dela estão em produção. Enquanto isso, veja o que já está pronto.</p>
+                <Link className="btn primary" to="/">Ver a biblioteca</Link>
+              </>
+            ) : (
+              <>
+                <h2>Nada encontrado com esses filtros</h2>
+                <p>Tente outra palavra ou remova algum filtro.</p>
+                <button className="btn primary" onClick={clearAll}>Limpar filtros</button>
+              </>
+            )}
+          </div>
         )}
-        <select
-          aria-label="Filtrar tecnologia"
-          value={technology}
-          onChange={(e) => setTechnology(e.target.value)}
-        >
-          <option value="">Tecnologias</option>
-          {[...new Set(catalog.flatMap(e=>e.technologies))].map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Ordenar componentes"
-          value={order}
-          onChange={(e) => setOrder(e.target.value)}
-        >
-          <option value="recent">Mais recentes</option>
-          <option value="alpha">Nome: A–Z</option>
-        </select>
-        <button
-          className={`filter-icon ${onlySaved ? "active" : ""}`}
-          aria-label="Filtrar favoritos"
-          aria-pressed={onlySaved}
-          onClick={() => setOnlySaved(!onlySaved)}
-        >
-          <Heart size={16} />
-        </button>
-      </div>
-      {dashboard && (
-        <div className="collection-tabs">
-          <button
-            className={!featured ? "active" : ""}
-            onClick={() => setFeatured(false)}
-          >
-            Últimos adicionados
-          </button>
-          <button
-            className={featured ? "active" : ""}
-            onClick={() => setFeatured(true)}
-          >
-            <Sparkles size={13} /> Em destaque
-          </button>
-        </div>
-      )}
-      {entries.length ? (
-        <div className="card-grid">
-          {entries.map((entry, i) => (
-            <Card
-              key={entry.id}
-              entry={entry}
-              index={i}
-              favorites={favorites}
-              toggle={toggle}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="empty">
-          <Layers size={36} />
-          <h2>
-            {!base.length
-              ? "Novas interações vêm por aí."
-              : "Nenhum componente encontrado"}
-          </h2>
-          <p>
-            {!base.length
-              ? "Esta categoria ainda não tem componentes cadastrados. Explore os menus inferiores disponíveis."
-              : "Experimente outros filtros ou adicione componentes aos seus favoritos."}
-          </p>
-          <Link className="button" to="/categoria/menus-inferiores">
-            Explorar menus inferiores <ArrowRight size={15} />
-          </Link>
-        </div>
-      )}
+      </section>
     </>
   );
 }
